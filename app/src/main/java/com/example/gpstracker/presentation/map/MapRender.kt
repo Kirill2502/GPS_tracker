@@ -3,16 +3,18 @@ package com.example.gpstracker.presentation.map
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
-import android.util.Log
 import androidx.preference.PreferenceManager
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
+import com.example.gpstracker.BuildConfig
 
 class MapRender(val mapView: MapView) {
 
@@ -154,11 +156,30 @@ class MapRender(val mapView: MapView) {
     @SuppressLint("UseKtx")
     fun initOSM(context: Context) {
         if (mLocOverlay != null) return
+        Configuration.getInstance()
+            .load(context, PreferenceManager.getDefaultSharedPreferences(context))
+        Configuration.getInstance().userAgentValue = "GpsTracker/1.0 (${context.packageName})"
         polyline?.outlinePaint?.color = Color.parseColor(
             PreferenceManager.getDefaultSharedPreferences(context)
                 .getString("color_key", "#14347C")
         )
-        mapView.setTileSource(TileSourceFactory.MAPNIK)
+        val cartoLight = object : OnlineTileSourceBase(
+            "CartoLight",
+            1, 19, 256, ".png", arrayOf(
+                "https://a.basemaps.cartocdn.com/light_all/",
+                "https://b.basemaps.cartocdn.com/light_all/",
+                "https://c.basemaps.cartocdn.com/light_all/"
+            )
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String? {
+                val zoom = MapTileIndex.getZoom(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                // Собираем ссылку и добавляем ключ из BuildConfig
+                return "${baseUrl}${zoom}/${x}/${y}.png?key=${BuildConfig.CARTO_API_KEY}"
+            }
+        }
+        mapView.setTileSource(cartoLight)
         mapView.setMultiTouchControls(true)
         mapView.controller.setZoom(18.0)
         mapView.controller.setCenter(GeoPoint(55.751244, 37.618423))
@@ -204,6 +225,7 @@ class MapRender(val mapView: MapView) {
             addPoint(list)
         }
     }
+
     fun detach() {
         isDetached = true
         // Очищаем все оверлеи с карты (гарантированно)

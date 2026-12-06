@@ -1,7 +1,7 @@
 package com.example.gpstracker.data.repository
 
 import com.example.gpstracker.data.dataSource.LocationDataSource
-import com.example.gpstracker.domain.models.LocationDataDomain
+import com.example.gpstracker.domain.models.LocationDataDomainModel
 import com.example.gpstracker.domain.repository.ServRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -14,7 +14,7 @@ class ServRepositoryImplement @Inject constructor(
     ): ServRepository {
 
 
-    override fun getLocationUpdates(): Flow<LocationDataDomain> = locationDataSource.locationFlow
+    override fun getLocationUpdates(): Flow<LocationDataDomainModel> = locationDataSource.locationFlow
 
 
 

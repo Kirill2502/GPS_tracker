@@ -1,76 +1,60 @@
+/**
+ * Экран истории треков.
+ *
+ * Данный фрагмент выступает в роли "моста" (адаптера) между классическим View-миром (Fragment)
+ * и новым декларативным UI (Jetpack Compose).
+ *
+ * Мы используем ComposeView для поэтапной миграции: логика навигации остается на Fragment,
+ * а отрисовка списка делегируется в Composable-функцию TracksScreen.
+ */
 package com.example.gpstracker.presentation.fragments
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.ComposeView
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.gpstracker.databinding.TracksBinding
-import com.example.gpstracker.domain.models.TrackItemDomain
-import com.example.gpstracker.presentation.adapters.TrackAdapter
-import com.example.gpstracker.presentation.utils.DialogManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gpstracker.presentation.compose.screens.TracksScreen
 import com.example.gpstracker.presentation.utils.openFragment
 import com.example.gpstracker.presentation.viewModels.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
-class TracksFragment : Fragment(), TrackAdapter.Listener {
-
-    lateinit var binding: TracksBinding
-    private lateinit var adapter: TrackAdapter
+class TracksFragment : Fragment() {
     private val viewModel: MainViewModel by activityViewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        binding = TracksBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+        //Возвращаем ComposeView вместо инфлейта старого XML (TracksBinding)
+        return ComposeView(requireContext()).apply {
+            setContent {
+                // Используем стандартную тему Material 3
+                MaterialTheme {
+                    // Подписываемся на Flow (так как getTracksUseCase() возвращает Flow)
+                    // initialValue = emptyList() нужен, чтобы при первом рендере не было null
+                    val tracks = viewModel.tracks.collectAsStateWithLifecycle(
+                        initialValue = emptyList()
+                    ).value
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        adapter = TrackAdapter(this@TracksFragment)
-        binding.rcView.layoutManager = LinearLayoutManager(requireContext())
-        binding.rcView.adapter = adapter
-
-        getTracks()
-    }
-
-    private fun getTracks() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.tracks.collect { tracks ->
-                    adapter.submitList(tracks)
-                    binding.tvEmpty.visibility = if (tracks.isEmpty()) View.VISIBLE else View.GONE
+                    TracksScreen(
+                        tracks = tracks,
+                        onItemClick = { track -> openViewTrackFrag(track.id) },
+                        onDeleteClick = { track ->
+                            track.id?.let { id ->
+                                viewModel.deleteTrack(id)
+                            }
+                        }
+                    )
                 }
             }
         }
     }
-
-    override fun onClick(track: TrackItemDomain, type: TrackAdapter.ClickType) {
-        when (type) {
-            TrackAdapter.ClickType.DELETE -> {
-                DialogManager.showDeleteTrackDialog(requireContext(),
-                    object : DialogManager.Listener {
-                        override fun onClick() {
-                            viewModel.deleteTrack(track)
-                        }
-                    })
-            }
-            TrackAdapter.ClickType.OPEN -> {
-                // Открываем фрагмент с деталями трека, передаем id трека
-                openViewTrackFrag(track.id)
-            }
-        }
-    }
-
     private fun openViewTrackFrag(trackId: Int?) {
         // Передаем id трека через Bundle
         val fragment = ViewTrackFragment.newInstance(trackId)

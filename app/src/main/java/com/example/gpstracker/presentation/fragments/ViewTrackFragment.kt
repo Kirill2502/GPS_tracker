@@ -10,7 +10,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.gpstracker.data.mappers.toGeoPoints
 import com.example.gpstracker.databinding.ViewTrackBinding
-import com.example.gpstracker.domain.models.TrackItemDomain
+import com.example.gpstracker.domain.models.TrackItemDomainModel
 import com.example.gpstracker.presentation.map.MapRender
 import com.example.gpstracker.presentation.viewModels.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -68,7 +68,7 @@ class ViewTrackFragment : Fragment() {
         }
     }
 
-    private fun displayTrack(track: TrackItemDomain) {
+    private fun displayTrack(track: TrackItemDomainModel) {
         // UI текст
         binding.tvDateVT.text = "Дата: ${track.date}"
         binding.tvTimeVT.text = track.time

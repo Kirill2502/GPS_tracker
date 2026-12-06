@@ -1,7 +1,6 @@
 package com.example.gpstracker.presentation.utils
 
 import android.annotation.SuppressLint
-import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable

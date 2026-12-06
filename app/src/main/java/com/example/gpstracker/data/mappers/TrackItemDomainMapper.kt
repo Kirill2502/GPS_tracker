@@ -1,9 +1,9 @@
 package com.example.gpstracker.data.mappers
 
 import com.example.gpstracker.data.room.TrackItemEntity
-import com.example.gpstracker.domain.models.TrackItemDomain
+import com.example.gpstracker.domain.models.TrackItemDomainModel
 
-fun TrackItemDomain.toEntity(): TrackItemEntity{
+fun TrackItemDomainModel.toEntity(): TrackItemEntity{
     return TrackItemEntity(
         id = id,
         time = time,

@@ -7,9 +7,9 @@
             android:entries="@array/loc_time_update_name"
             android:entryValues="@array/loc_time_update_value"
             android:key="update_time_key"
-            android:title="@string/Update_time"
+            android:title="@string/update_time"
             app:icon="@drawable/ic_time"
-            app:summary="@string/Update_time_summary" />
+            app:summary="@string/update_time_summary" />
         <ListPreference
             android:defaultValue="#14347C"
             android:entries="@array/color_name"

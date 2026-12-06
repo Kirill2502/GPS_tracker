@@ -6,7 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gpstracker.domain.controller.TrackController
-import com.example.gpstracker.domain.models.TrackItemDomain
+import com.example.gpstracker.domain.models.TrackItemDomainModel
 import com.example.gpstracker.domain.repository.ServRepository
 import com.example.gpstracker.domain.useCases.CalculateAverageSpeedUseCase
 import com.example.gpstracker.domain.useCases.DeleteTrackUseCase
@@ -16,11 +16,13 @@ import com.example.gpstracker.domain.useCases.InsertTrackUseCase
 import com.example.gpstracker.domain.useCases.StartTrackingUseCase
 import com.example.gpstracker.domain.useCases.StopTrackingUseCase
 import com.example.gpstracker.domain.useCases.UpdateTrackUseCase
-import com.example.gpstracker.presentation.models.LocationModel
 import com.example.gpstracker.domain.utils.TimeUtils
+import com.example.gpstracker.presentation.mappers.toUiModel
+import com.example.gpstracker.presentation.models.LocationModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.osmdroid.util.GeoPoint
 import javax.inject.Inject
@@ -63,7 +65,7 @@ class MainViewModel @Inject constructor(
     // 📍 ПОЛУЧИТЬ ТРЕК ПО ID
     // -------------------------------
 
-    suspend fun getTrackById(id: Int): TrackItemDomain? {
+    suspend fun getTrackById(id: Int): TrackItemDomainModel? {
         return getTrackByIdUseCase(id)
     }
 
@@ -89,7 +91,10 @@ class MainViewModel @Inject constructor(
         ) : Event()
         data class Error(val message: String) : Event()
     }
-    val tracks = getTracksUseCase()
+    // tracks отдает Flow<List<TrackItemUi>>
+    val tracks = getTracksUseCase().map { domainList->
+        domainList.map { it.toUiModel() }
+    }
 
     // -------------------------------
     // 🔄 подписка на данные из репозитория
@@ -140,8 +145,19 @@ class MainViewModel @Inject constructor(
     // -------------------------------
     
 
-    fun deleteTrack(trackItem: TrackItemDomain) = viewModelScope.launch {
-        deleteTrackUseCase(trackItem)
+    fun deleteTrack(id: Int) = viewModelScope.launch {
+        // Создаем объект Domain-модели, заполняя только ID.
+        // База данных (Room) удаляет записи строго по первичному ключу (ID),
+        // поэтому пустые строки в остальных полях она просто проигнорирует.
+        val trackItemDomainModel = TrackItemDomainModel(
+            id = id,
+            time = "",
+            date = "",
+            distance = "",
+            velocity = "",
+            geoPoints = ""
+        )
+        deleteTrackUseCase(trackItemDomainModel)
     }
 
 
@@ -232,7 +248,7 @@ class MainViewModel @Inject constructor(
     fun saveCurrentTrack() {
         val currentData = _locationData.value ?: return
 
-        val track = TrackItemDomain(
+        val track = TrackItemDomainModel(
             id = null,
             time = TimeUtils.getTime(System.currentTimeMillis() - startTime),
             date = TimeUtils.getDate(),

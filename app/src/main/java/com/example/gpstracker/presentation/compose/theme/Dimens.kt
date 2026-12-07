@@ -15,6 +15,9 @@ object Dimens {
     val PaddingMedium = 8.dp
     val PaddingLarge = 16.dp
 
+
+    val CornerLarge = 16.dp
+
     val IconSizeSmall = 16.dp
     val CardElevation = 2.dp
 }

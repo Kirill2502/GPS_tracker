@@ -11,13 +11,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import com.example.gpstracker.R
 import com.example.gpstracker.databinding.FragmentMainBinding
+import com.example.gpstracker.presentation.compose.components.dialogs.LocationEnableDialog
+import com.example.gpstracker.presentation.compose.components.dialogs.SaveTrackDialog
 import com.example.gpstracker.presentation.map.MapRender
 import com.example.gpstracker.presentation.permissions.PermissionManager
-import com.example.gpstracker.presentation.utils.DialogManager
 import com.example.gpstracker.presentation.utils.showToast
 import com.example.gpstracker.presentation.viewModels.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,7 +76,7 @@ class MainFragment1 : Fragment() {
         // проверка permissions (НО через manager)
         checkPermissionsFlow()
 
-        // ✅ СИНХРОНИЗАЦИЯ СОСТОЯНИЯ (восстанавливаем иконку после пересоздания фрагмента)
+        //  СИНХРОНИЗАЦИЯ СОСТОЯНИЯ (восстанавливаем иконку после пересоздания фрагмента)
         syncTrackingState()
     }
 
@@ -219,18 +222,34 @@ class MainFragment1 : Fragment() {
         viewModel.events.observe(viewLifecycleOwner) { event ->
             when (event) {
                 is MainViewModel.Event.ShowSaveDialog -> {
-                    DialogManager.showSaveDialog(
-                        context = requireContext(),
-                        time = event.time,
-                        speed = event.speed,
-                        distance = event.distance,
-                        listener = object : DialogManager.Listener {
-                            override fun onClick() {
-                                viewModel.onSaveDialogConfirmed()
+                    // 1. Создаем ComposeView
+                    val composeView = ComposeView(requireContext()).apply {
+                        setContent {
+                            MaterialTheme {
+                                // 2. Вызываем наш новый диалог
+                                SaveTrackDialog(
+                                    time = event.time,
+                                    speed = event.speed,
+                                    distance = event.distance,
+                                    onConfirm = {
+                                        // 3. При нажатии "Сохранить" вызываем ViewModel
+                                        viewModel.onSaveDialogConfirmed()
+                                        // Удаляем мост с экрана
+                                        (this.parent as? ViewGroup)?.removeView(this)
+                                    },
+                                    onDismiss = {
+                                        // 4. При нажатии "Отмена" просто удаляем мост
+                                        (this.parent as? ViewGroup)?.removeView(this)
+                                    }
+                                )
                             }
                         }
-                    )
+                    }
+                    // 5. Добавляем мост на экран
+                    (requireView() as ViewGroup).addView(composeView)
+
                 }
+
                 is MainViewModel.Event.TrackSaved -> showToast("Трек сохранен")
                 is MainViewModel.Event.TrackingStarted -> showToast("Трекинг запущен")
                 is MainViewModel.Event.TrackingStopped -> showToast("Трекинг остановлен")
@@ -243,7 +262,14 @@ class MainFragment1 : Fragment() {
     // ------------------------------------------------------------
     // SYSTEM CHECKS
     // ------------------------------------------------------------
-
+    /**
+     * Проверяет, включен ли GPS на устройстве.
+     *
+     * Если GPS выключен, показывает Compose-диалог (LocationEnableDialog).
+     * Так как главный экран написан на XML, мы используем ComposeView как "мост".
+     * Мы программно добавляем его на экран (addView) и вручную удаляем (removeView)
+     * при закрытии диалога, чтобы не оставлять невидимых слоев поверх UI.
+     */
     private fun checkLocationEnabled() {
 
         val locationManager =
@@ -251,20 +277,32 @@ class MainFragment1 : Fragment() {
 
         if (!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
 
-            DialogManager.showLocEnableDialog(
-                requireContext(),
-                object : DialogManager.Listener {
-                    override fun onClick() {
-                        startActivity(
-                            Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            // 1. Создаем мост (ComposeView)
+            val composeView = ComposeView(requireContext()).apply {
+                setContent {
+                    MaterialTheme {
+                        LocationEnableDialog(
+                            // 2. Что делаем при нажатии "Открыть настройки"
+                            onConfirm = {
+                                // Открываем Intent
+                                startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                // Закрываем диалог: удаляем мост с экрана
+                                (this.parent as? ViewGroup)?.removeView(this)
+                            },
+                            // 3. Что делаем при отмене
+                            onDismiss = {
+                                // Просто удаляем мост с экрана
+                                (this.parent as? ViewGroup)?.removeView(this)
+                            }
                         )
                     }
                 }
-            )
+            }
+            // 4. Кладем этот мост на наш XML-экран.
+            // requireView() возвращает корневой View Фрагмента.
+            (requireView() as ViewGroup).addView(composeView)
         }
     }
-
-
 
 
     override fun onDestroyView() {
@@ -272,10 +310,11 @@ class MainFragment1 : Fragment() {
             mapRender.detach()
         }
         if (::binding.isInitialized) {
-           // binding.mapView1.onDetach()
+            // binding.mapView1.onDetach()
         }
         super.onDestroyView()
     }
+
     companion object {
         @JvmStatic
         fun newInstance() = MainFragment1()

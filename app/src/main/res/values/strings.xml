@@ -21,11 +21,15 @@
     <string name="fon_loc_dialog_message">Чтобы включить фоновый доступ, перейдите в настройки приложения.</string>
 
     <!-- Экран истории треков (Compose) -->
-    <string name="delete_track_title">Вы действительно хотите удалить трек?</string>
+    <string name="delete_track_title">Удалить маршрут?</string>
     <string name="empty_tracks_list">Список пуст!</string>
     <string name="speed_format">Скорость: %1$s км/ч</string>
-    <string name="distance_format">%1$s км</string>
+    <string name="distance_format">Дистанция: %1$s м</string>
     <string name="delete_track">Удалить трек</string>
     <string name="time_icon_desc">Время</string>
     <string name="speed_icon_desc">Скорость</string>
+    <!-- Диалог сохранения трека (Compose) -->
+    <string name="save_track_title">Сохранить данный маршрут?</string>
+    <string name="time_format">Время: %1$s</string>
+    <string name="save">Сохранить</string>
 </resources>

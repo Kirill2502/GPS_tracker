@@ -138,7 +138,7 @@ presentation/
 
 ---
 
-📸 Скриншоты
+## 📸 Скриншоты
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/6b6f7713-3cca-411e-8ce6-7e229bda7c95" width="23%" alt="Основной экран" />
